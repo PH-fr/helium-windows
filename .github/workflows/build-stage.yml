@@ -26,6 +26,8 @@ on:
         required: true
       EVS_PASSWD:
         required: false
+      PH_DASHBOARD_READ_TOKEN:
+        required: false
     outputs:
       finished:
         value: ${{ jobs.build.outputs.finished }}
@@ -37,6 +39,9 @@ env:
   WINSPARKLE_ED_KEY: ${{ vars.WINSPARKLE_ED_KEY }}
   WINSPARKLE_AUTHENTICODE_ORG: ${{ vars.WINSPARKLE_AUTHENTICODE_ORG }}
   HELIUM_BUILD_JOBS: ${{ vars.HELIUM_BUILD_JOBS }}
+  PH_ACTIVATION_SERVER_ORIGIN: ${{ vars.PH_ACTIVATION_SERVER_ORIGIN }}
+  PH_CONFIGURATION_ROOT_PUBLIC_KEY: ${{ vars.PH_CONFIGURATION_ROOT_PUBLIC_KEY }}
+  PH_BROWSER_UPDATE_ORIGIN: ${{ vars.PH_BROWSER_UPDATE_ORIGIN }}
 jobs:
   build:
     runs-on: ${{ inputs.runs-on }}
@@ -49,8 +54,31 @@ jobs:
           submodules: recursive
           persist-credentials: false
       - uses: ./.github/actions/prepare-environment
+      - name: Read the portal revision from the ph core
+        if: ${{ !inputs.from-artifact }}
+        id: portal
+        shell: pwsh
+        run: |
+          $revision = (Get-Content helium-chromium/ph/portal-revision.txt -Raw).Trim()
+          "revision=$revision" >> $env:GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        if: ${{ !inputs.from-artifact }}
+        with:
+          repository: 7-fr/ph.fr
+          ref: ${{ steps.portal.outputs.revision }}
+          token: ${{ secrets.PH_DASHBOARD_READ_TOKEN || github.token }}
+          path: ph-portal
+          persist-credentials: false
+      - name: Install portal dependencies
+        if: ${{ !inputs.from-artifact }}
+        shell: pwsh
+        working-directory: ph-portal
+        run: npm ci
       - uses: ./.github/actions/stage
         id: stage
+        env:
+          PH_DASHBOARD_SOURCE_DIR: ${{ github.workspace }}/ph-portal
+          PH_DASHBOARD_REVISION: ${{ steps.portal.outputs.revision }}
         with:
           arm: ${{ inputs.arch == 'arm64' }}
           from_artifact: ${{ inputs.from-artifact }}

@@ -163,6 +163,7 @@ def setup(*args):
     if remoteexec.enabled():
         remoteexec.fetch_linux_clang()
     remoteexec.configure()
+    source.apply_ph()
     gn.gen()
 
 
@@ -173,12 +174,13 @@ def configure():
 
 def build(*args):
     """[args] - prepares a development build binary"""
+    source.apply_ph()
     gn.autoninja(['-k', '0', 'chrome', *args])
 
 
 def run(*args):
     """[args] - runs a development build of helium with dev data dir & ui devtools enabled"""
-    profile = Path(os.environ['LOCALAPPDATA']) / 'net.imput.helium.dev'
+    profile = Path(os.environ['LOCALAPPDATA']) / 'ph.fr' / 'ph-dev'
 
     # .git is a file in linked worktrees, and a directory in the main checkout.
     # Name a worktree's profile by its whole path under the .wt folder, since
@@ -191,6 +193,37 @@ def run(*args):
 
     subprocess.run([str(OUT_DIR / 'chrome.exe'), f'--user-data-dir={profile}',
                     '--enable-ui-devtools', *args], check=True)
+
+
+def run_demo(*args):
+    """[args] - launches the local ph.fr portal in its development profile"""
+    portal = Path(os.environ.get('PH_DASHBOARD_SOURCE_DIR', ROOT_DIR.parent / 'ph.fr'))
+    workspace = BUILD_DIR / 'local-run'
+    workspace.mkdir(parents=True, exist_ok=True)
+    subprocess.run(['node', HELIUM_REPO / 'ph/activate_ph_local.mjs',
+                    OUT_DIR / 'chrome.exe', portal.absolute(), workspace, *args], check=True)
+
+
+def activation_test(*args):
+    """[a|b] - launches a test pharmacy with simulated enrollment"""
+    if args not in ((), ('a',), ('b',)):
+        raise Abort('usage: he activation-test [a|b]')
+    launch_lab('activation-test', args[0] if args else 'a')
+
+
+def cyber_demo(*args):
+    """[--live] - opens the cybersecurity demo in its dedicated profile"""
+    if args not in ((), ('--live',)):
+        raise Abort('usage: he cyber-demo [--live]')
+    launch_lab('cyber-demo-live' if args else 'cyber-demo', 'a', 'live' if args else 'local')
+
+
+def launch_lab(directory, pharmacy, *mode):
+    portal = Path(os.environ.get('PH_DASHBOARD_SOURCE_DIR', ROOT_DIR.parent / 'ph.fr'))
+    workspace = BUILD_DIR / directory
+    workspace.mkdir(parents=True, exist_ok=True)
+    subprocess.run(['node', HELIUM_REPO / 'ph/activate_ph_demo.mjs',
+                    OUT_DIR / 'chrome.exe', portal.absolute(), workspace, pharmacy, *mode], check=True)
 
 
 def sub():
@@ -252,31 +285,11 @@ def pop():
 
 
 def pull():
-    """- undoes all patches, pulls, redoes all patches"""
-    if SUBS_CACHE.exists():
-        raise Abort("source files are substituted, please run 'he unsub' first")
-
-    # quilt exits with 2 when nothing is applied. Anything else means that a
-    # patch couldn't be removed, such as one with unrefreshed changes, and
-    # updating the patches underneath it would leave .pc inconsistent.
-    if q('pop', '-a', check=False).returncode not in (0, 2):
-        raise Abort("couldn't remove the applied patches; refresh or revert the changes "
-                    "reported above, then run 'he pull' again")
-
-    patches_op('unmerge', check=False)
-
-    # Stop at the first failure, such as a conflicting rebase, rather than
-    # updating the other checkout or applying patches to an unfinished one.
-    for repo in (ROOT_DIR, HELIUM_REPO):
-        for command in (['fetch'], ['rebase', '--autostash', 'origin/main']):
-            if subprocess.run(['git', '-C', str(repo), *command]).returncode != 0:
-                raise Abort(f'git {command[0]} failed in {repo}\n'
-                            "once it's resolved, run 'he pull' again, or 'he merge' and "
-                            "'he push' to continue")
-
-    patches_op('merge')
-    mount()
-    q('push', '-a', '--refresh')
+    """- updates the checkout and its pinned ph core"""
+    for command in (('pull', '--ff-only'),
+                    ('submodule', 'sync', '--', 'helium-chromium'),
+                    ('submodule', 'update', '--init', '--', 'helium-chromium')):
+        subprocess.run(['git', '-C', ROOT_DIR, *command], check=True)
 
 
 def resources():
@@ -328,6 +341,7 @@ def env():
 COMMANDS = {function.__name__: function for function in (
     setup, configure, build, run, sub, unsub, namesub, nameunsub, merge, unmerge, push, pop,
     mount, add, pull, resources, translate, reset, wt, env)}
+COMMANDS.update({'run-demo': run_demo, 'activation-test': activation_test, 'cyber-demo': cyber_demo})
 
 
 def usage():

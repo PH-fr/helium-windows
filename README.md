@@ -1,6 +1,7 @@
 # helium-windows
 
-Windows packaging for [Helium](https://github.com/imputnet/helium).
+Windows packaging for the ph browser, based on Helium. The
+[`helium-chromium`](https://github.com/PH-fr/helium) submodule contains the shared ph sources.
 
 ## Credits
 
@@ -29,7 +30,7 @@ licensed under their [BSD 3-Clause license](LICENSE.ungoogled_chromium)).
 On Windows 11, run this in an elevated PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/imputnet/helium-windows/main/devutils/setup.ps1 | iex
+irm https://raw.githubusercontent.com/PH-fr/helium-windows/main/devutils/setup.ps1 | iex
 ```
 
 It installs Git, clones helium-windows onto a [Dev Drive](https://learn.microsoft.com/en-us/windows/dev-drive/),
@@ -41,10 +42,12 @@ Drive gets a new clone on one, since builds are much faster there. See `Get-Help
 for options such as `-SkipDevDrive`, which you can pass like this:
 
 ```powershell
-iex "& {$(irm https://raw.githubusercontent.com/imputnet/helium-windows/main/devutils/setup.ps1)} -SkipDevDrive"
+iex "& {$(irm https://raw.githubusercontent.com/PH-fr/helium-windows/main/devutils/setup.ps1)} -SkipDevDrive"
 ```
 
 ### Building a release
+
+Install Node.js 24 and run `npm ci` in the ph.fr checkout before building.
 
 In PowerShell, from the checkout:
 
@@ -70,6 +73,13 @@ he setup    # or `he setup -c` to clone Chromium instead of downloading it
 he build
 he run
 ```
+
+Keep `7-fr/ph.fr` as a sibling checkout with `npm ci` completed, or set
+`PH_DASHBOARD_SOURCE_DIR` to its location. For the local portal, run
+`he run-demo`. `he activation-test` uses a simulated pharmacy. `he cyber-demo`
+uses the `build/cyber-demo/demo-a-team` profile and the local fixture backend.
+For the Ghostery test, put the signed `ph-ghostery.crx` and its text
+`ph-ghostery.version` in that profile before launch.
 
 Run `he` to list the other commands, such as `he sub`/`he unsub` for domain and name
 substitution, `he pull` to update both repositories, and `he wt` for worktrees.

@@ -22,10 +22,10 @@
 !include "FileFunc.nsh"
 
 ; --- Product Information ---
-!define PRODUCT_NAME "Helium"
-!define PRODUCT_PUBLISHER "imput"
-!define PRODUCT_COMPANY_PATH "imput"
-!define PRODUCT_GUID "{FB68A146-637A-48C2-A0C4-1565DE45FEBD}"
+!define PRODUCT_NAME "ph"
+!define PRODUCT_PUBLISHER "ph.fr"
+!define PRODUCT_COMPANY_PATH "ph.fr"
+!define PRODUCT_GUID "{DC1CB9E7-E203-4F28-9BAA-77D187C2CB78}"
 
 ; --- Installer Configuration ---
 Name "${PRODUCT_NAME} ${VERSION}"

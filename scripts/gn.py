@@ -66,9 +66,14 @@ def args(arm, dev):
     else:
         gn_flags += 'is_official_build=true\n'
 
+    ph_flags = [sys.executable, HELIUM_REPO / 'ph/prepare.py', 'gn-args', '--platform', 'win']
+    if dev:
+        ph_flags.append('--dev')
+    gn_flags += subprocess.check_output(ph_flags, text=True)
+
     winsparkle_ed_key = os.environ.get('WINSPARKLE_ED_KEY', '')
     authenticode_org = os.environ.get('WINSPARKLE_AUTHENTICODE_ORG', '')
-    if winsparkle_ed_key and authenticode_org:
+    if os.environ.get('PH_BROWSER_UPDATE_ORIGIN') and winsparkle_ed_key and authenticode_org:
         gn_flags += 'enable_winsparkle=true\n'
         gn_flags += f'winsparkle_ed_key="{winsparkle_ed_key}"\n'
         gn_flags += f'winsparkle_authenticode_org="{authenticode_org}"\n'
