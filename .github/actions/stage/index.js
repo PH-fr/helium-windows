@@ -42,7 +42,7 @@ async function run() {
 
     if (upload_final) {
         const finalDirectory = core.getInput('final_directory', {required: true});
-        const globber = await glob.create(path.join(finalDirectory, 'helium*'),
+        const globber = await glob.create(path.join(finalDirectory, 'ph_*'),
             {matchDirectories: false});
         let packageList = await globber.glob();
         const finalArtifactName = arm ? 'helium-arm64' : 'helium-x86_64';
@@ -89,6 +89,11 @@ async function run() {
 
     if (retCode > 0 && retCode !== 42) {
         throw `Unexpected return code: ${retCode}`
+    }
+
+    if (retCode === 0 && (!arm || process.arch === 'arm64')) {
+        await exec.exec('node', ['helium-chromium/ph/check_ph_browser.mjs',
+            'build/src/out/Default/chrome.exe'], {cwd: 'C:\\helium-windows'});
     }
 
     core.setOutput('finished', retCode === 0);

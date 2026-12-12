@@ -103,11 +103,10 @@ def prepare_source(args):
     if remoteexec.enabled():
         remoteexec.fetch_linux_clang()
 
-    if not args.dev:
-        source.substitute()
-
+    source.substitute()
     source.set_version()
     source.copy_resources()
+    source.apply_ph()
     remoteexec.configure()
 
 

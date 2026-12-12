@@ -125,3 +125,11 @@ def copy_resources():
                                (HELIUM_REPO / 'resources', 'helium_resources.txt')):
         generate_resources.generate_resources(resources / 'generate_resources.txt', resources)
         replace_resources.copy_resources(resources / listing, resources, SOURCE_TREE)
+
+
+def apply_ph():
+    """Apply the shared ph sources and embed the pinned portal."""
+    subprocess.run([
+        sys.executable, HELIUM_REPO / 'ph/prepare.py', 'apply', '--platform', 'win',
+        '--chromium', SOURCE_TREE, '--platform-repo', ROOT_DIR, '--patch-bin', _PATCH_BIN,
+    ], check=True)
